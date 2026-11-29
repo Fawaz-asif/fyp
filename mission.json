@@ -1,0 +1,9 @@
+{"steps": [
+  {"action": "takeoff", "alt": 5},
+  {"action": "move", "forward": 10},
+  {"action": "photo", "name": "front"},
+  {"action": "turn", "degrees": 90},
+  {"action": "photo", "name": "right"},
+  {"action": "turn", "degrees": 90},
+  {"action": "photo", "name": "back"}
+]}
