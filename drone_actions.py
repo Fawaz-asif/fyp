@@ -31,7 +31,7 @@ class Drone:
         async for h in self.d.telemetry.health():
             print("  gps ok:", h.is_global_position_ok, "| home ok:", h.is_home_position_ok,
                   "| local ok:", h.is_local_position_ok)
-            if h.is_global_position_ok and h.is_home_position_ok: break
+            if h.is_global_position_ok and h.is_local_position_ok: break
         print("connected")
 
     async def takeoff(self, alt=5.0):
