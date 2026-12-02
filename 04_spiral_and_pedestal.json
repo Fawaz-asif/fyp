@@ -1,0 +1,36 @@
+{
+  "response": "execute",
+  "summary": "Spiral up around a point, then rise straight up",
+  "target": {
+    "type": "point",
+    "point": {
+      "forward": 10
+    }
+  },
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 4
+    },
+    {
+      "action": "spiral",
+      "radius": 10,
+      "degrees": 540,
+      "rise": 6,
+      "direction": "ccw",
+      "timing": {
+        "speed": "medium"
+      }
+    },
+    {
+      "action": "pedestal",
+      "rise": 5,
+      "timing": {
+        "duration_s": 6
+      }
+    },
+    {
+      "action": "return_home"
+    }
+  ]
+}
