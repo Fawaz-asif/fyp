@@ -1,0 +1,37 @@
+{
+  "response": "execute",
+  "summary": "Take off, fly forward and take photos in three directions",
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 6
+    },
+    {
+      "action": "move",
+      "forward": 10
+    },
+    {
+      "action": "photo",
+      "name": "front"
+    },
+    {
+      "action": "turn",
+      "degrees": 90
+    },
+    {
+      "action": "photo",
+      "name": "right"
+    },
+    {
+      "action": "turn",
+      "degrees": 90
+    },
+    {
+      "action": "photo",
+      "name": "back"
+    },
+    {
+      "action": "land"
+    }
+  ]
+}
