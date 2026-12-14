@@ -1,0 +1,8 @@
+{
+  "response": "clarify",
+  "question": "I see two people. Should I circle the one on the left or on the right?",
+  "options": [
+    "left",
+    "right"
+  ]
+}

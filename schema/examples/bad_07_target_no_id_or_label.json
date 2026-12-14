@@ -1,0 +1,11 @@
+{
+  "response": "execute",
+  "target": {
+    "type": "person"
+  },
+  "steps": [
+    {
+      "action": "land"
+    }
+  ]
+}

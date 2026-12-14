@@ -1,0 +1,4 @@
+{
+  "response": "reject",
+  "reason": "An orbit radius of 2 m is too close to a person. The minimum is 5 m."
+}

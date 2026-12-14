@@ -1,0 +1,9 @@
+{
+  "response": "execute",
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 120
+    }
+  ]
+}

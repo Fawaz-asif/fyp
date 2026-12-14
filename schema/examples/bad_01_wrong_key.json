@@ -1,0 +1,9 @@
+{
+  "response": "execute",
+  "steps": [
+    {
+      "action": "move",
+      "distance": 10
+    }
+  ]
+}

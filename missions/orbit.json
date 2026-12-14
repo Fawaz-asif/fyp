@@ -1,0 +1,36 @@
+{
+  "response": "execute",
+  "summary": "Record one slow orbit around a point 10 m ahead",
+  "target": {
+    "type": "point",
+    "point": {
+      "forward": 10
+    }
+  },
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 5
+    },
+    {
+      "action": "record_start",
+      "name": "orbit"
+    },
+    {
+      "action": "orbit",
+      "radius": 10,
+      "degrees": 360,
+      "direction": "cw",
+      "timing": {
+        "speed": "slow"
+      }
+    },
+    {
+      "action": "record_stop"
+    },
+    {
+      "action": "photo",
+      "name": "orbit_end"
+    }
+  ]
+}
