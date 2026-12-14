@@ -1,0 +1,43 @@
+{
+  "response": "execute",
+  "summary": "Dronie from the subject, one slow orbit, photo at the end",
+  "target": {
+    "type": "person",
+    "id": "person_1"
+  },
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 3
+    },
+    {
+      "action": "record_start",
+      "name": "clip1"
+    },
+    {
+      "action": "dronie",
+      "distance": 15,
+      "rise": 8,
+      "timing": {
+        "duration_s": 10,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "action": "orbit",
+      "radius": 12,
+      "degrees": 360,
+      "direction": "cw",
+      "timing": {
+        "speed": "slow"
+      }
+    },
+    {
+      "action": "record_stop"
+    },
+    {
+      "action": "photo",
+      "name": "final"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "talk-to-shoot/input_schema/v1.2",
+  "title": "Talk-to-Shoot LLM input v1.2",
+  "description": "What the language model receives for one command: the user's words, what the camera currently sees, and the drone's state. Positions are normalised to the image: x 0 = left edge, 1 = right edge; y 0 = top, 1 = bottom; h = box height as a fraction of image height (bigger = closer). v1.1 adds scene.regions (areas without clear edges, such as sky or water) and defines user_id when the user is out of view. v1.2 adds drone.mission_running. Every v1.0 and v1.1 input is also a valid v1.2 input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "scene",
+    "drone"
+  ],
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Speech-to-text output, unedited."
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objects"
+      ],
+      "properties": {
+        "objects": {
+          "type": "array",
+          "maxItems": 30,
+          "description": "Things with clear edges, as boxes. The user comes first, then the rest sorted by h (closest first).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "x",
+              "y",
+              "h"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z_]+_[0-9]+$",
+                "description": "Tracker ID, e.g. person_1, fountain_1."
+              },
+              "label": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Box centre, horizontal."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Box centre, vertical."
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Box height as a fraction of image height."
+              },
+              "conf": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "regions": {
+          "type": "array",
+          "maxItems": 10,
+          "description": "Areas without clear edges (sky, water, grass, road, mountain, clouds), from semantic segmentation. One entry per separate patch; patches under about 3% of the image are left out. Optional: present only when segmentation has run.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "x",
+              "y",
+              "x_min",
+              "x_max",
+              "y_min",
+              "y_max",
+              "area"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z_]+_[0-9]+$",
+                "description": "Patch ID, e.g. water_1, grass_2."
+              },
+              "label": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Centre of the patch's pixels, horizontal."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Centre of the patch's pixels, vertical."
+              },
+              "x_min": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Left edge of the patch."
+              },
+              "x_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Right edge of the patch."
+              },
+              "y_min": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Top edge of the patch."
+              },
+              "y_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Bottom edge of the patch. For sky this is roughly the horizon line."
+              },
+              "area": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Share of the whole image covered by the patch."
+              }
+            }
+          }
+        },
+        "user_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which person is the user ('me'). null = no user chosen yet. Once chosen it stays set; if this ID is not in objects, the user is currently out of view."
+        }
+      }
+    },
+    "drone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "in_air",
+        "altitude_m",
+        "battery_pct"
+      ],
+      "properties": {
+        "in_air": {
+          "type": "boolean"
+        },
+        "altitude_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "battery_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "recording": {
+          "type": "boolean",
+          "default": false
+        },
+        "mission_running": {
+          "type": "boolean",
+          "default": false,
+          "description": "True while the executor is flying a mission. Set by the executor, not by telemetry. How a new command is handled while true (replace the running mission, queue it, or refuse it) is not decided yet; until then always send false or leave it out."
+        }
+      }
+    }
+  }
+}

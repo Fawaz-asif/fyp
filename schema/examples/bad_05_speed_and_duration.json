@@ -1,0 +1,13 @@
+{
+  "response": "execute",
+  "steps": [
+    {
+      "action": "pan",
+      "degrees": 90,
+      "timing": {
+        "speed": "slow",
+        "duration_s": 5
+      }
+    }
+  ]
+}

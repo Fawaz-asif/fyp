@@ -1,0 +1,43 @@
+{
+  "response": "execute",
+  "summary": "Swerve toward the fountain while facing it",
+  "target": {
+    "type": "object",
+    "label": "fountain"
+  },
+  "steps": [
+    {
+      "action": "record_start"
+    },
+    {
+      "action": "fly_path",
+      "path": {
+        "type": "curve",
+        "points": [
+          {
+            "forward": 5,
+            "right": -3
+          },
+          {
+            "forward": 10,
+            "right": 3
+          },
+          {
+            "forward": 15,
+            "right": 0
+          }
+        ]
+      },
+      "aim": {
+        "mode": "target"
+      },
+      "timing": {
+        "speed": 1.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "action": "record_stop"
+    }
+  ]
+}

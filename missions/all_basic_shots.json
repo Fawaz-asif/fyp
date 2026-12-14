@@ -1,0 +1,81 @@
+{
+  "response": "execute",
+  "summary": "Tour of the basic shots",
+  "target": {
+    "type": "point",
+    "point": {
+      "forward": 12
+    }
+  },
+  "steps": [
+    {
+      "action": "takeoff",
+      "alt": 4
+    },
+    {
+      "action": "record_start",
+      "name": "shots"
+    },
+    {
+      "action": "climb",
+      "metres": 2
+    },
+    {
+      "action": "truck",
+      "distance": 6,
+      "aim": "target"
+    },
+    {
+      "action": "dolly",
+      "distance": 4
+    },
+    {
+      "action": "pedestal",
+      "rise": 2
+    },
+    {
+      "action": "pan",
+      "degrees": -45
+    },
+    {
+      "action": "descend",
+      "metres": 2
+    },
+    {
+      "action": "hold",
+      "seconds": 2
+    },
+    {
+      "action": "fly_path",
+      "path": {
+        "type": "curve",
+        "points": [
+          {
+            "forward": 4,
+            "right": -2
+          },
+          {
+            "forward": 8,
+            "right": 2
+          },
+          {
+            "forward": 12,
+            "right": 0
+          }
+        ]
+      },
+      "aim": {
+        "mode": "path"
+      },
+      "timing": {
+        "speed": "medium"
+      }
+    },
+    {
+      "action": "record_stop"
+    },
+    {
+      "action": "return_home"
+    }
+  ]
+}
