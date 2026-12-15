@@ -100,6 +100,24 @@ def reject(reason):
     return {"response": "reject", "reason": reason}
 
 
+P_NUM = 0.12                       # chance the user states an exact number for a value (tuned: ~20% of briefs have a number)
+
+
+def amount(rng, brief, default, numbers, fmt, big=None, small=None, bit=None):
+    """Rules 9 and 9b. Picks how the user describes a size and returns (value, how).
+    how = "num" (exact number said), "big" / "small" (vague size word), "default" (nothing or "a bit")."""
+    if rng.random() < P_NUM:
+        n = rng.choice(numbers); brief.append(fmt.format(n=n)); return n, "num"
+    r = rng.random()
+    if big and r < 0.25:
+        brief.append(rng.choice(big[1])); return big[0], "big"
+    if small and r < 0.40:
+        brief.append(rng.choice(small[1])); return small[0], "small"
+    if bit and r < 0.65:
+        brief.append(rng.choice(bit)); return default, "default"
+    return default, "default"
+
+
 def timing(rng, brief):
     """Rule 10: maybe add a speed / duration the user states."""
     r = rng.random()
@@ -107,7 +125,7 @@ def timing(rng, brief):
         brief.append(rng.choice(["slowly", "gently", "nice and slow"])); return {"speed": "slow"}
     if r < 0.35:
         brief.append(rng.choice(["quickly", "fast"])); return {"speed": "fast"}
-    if r < 0.45:
+    if r < 0.39:
         n = rng.choice([8, 10, 15, 20, 30]); brief.append(f"taking {n} seconds"); return {"duration_s": n}
     return None
 
@@ -122,18 +140,23 @@ def speed_words(t):
 
 # ------------------------------------------------------------------ shots aimed at a subject
 def shot(c, kind, subject_word, brief):
-    """One named shot. Returns (step, summary phrase). Rule 9 defaults; rule 8: only stated values change."""
+    """One named shot. Returns (step, summary phrase). Rule 9 defaults, rule 9b size words; rule 8: only stated values change."""
     rng = c.rng
+    you = summ(subject_word)
     if kind == "orbit":
         step, extra = {"action": "orbit", "radius": 8}, []
         brief.insert(0, f"circle around {subject_word}")
         turns = rng.random()
-        if turns < 0.15:
-            n = 2; step["degrees"] = 720; brief.append(NUM_WORDS[n]); extra.append(NUM_WORDS[n])   # 720 = schema maximum
-        elif turns < 0.25:
+        if turns < 0.12:
+            step["degrees"] = 720; brief.append("twice"); extra.append("twice")
+        elif turns < 0.22:
             step["degrees"] = 180; brief.append("half way round"); extra.append("half way")
-        if rng.random() < 0.3:
-            r = rng.choice([5, 6, 10, 12, 15, 20]); step["radius"] = r; brief.append(f"at {r} metres"); extra.append(f"at {r} metres")
+        r, how = amount(rng, brief, 8, [5, 6, 10, 12, 15, 20], "at {n} metres",
+                        big=(15, ["in a wide circle", "nice and wide", "a big circle"]),
+                        small=(5, ["close", "in a tight circle"]))
+        step["radius"] = r
+        if r != 8:
+            extra.append(f"at {r} metres")
         d = rng.random()
         if d < 0.15:
             step["direction"] = "ccw"; brief.append("anticlockwise"); extra.append("anticlockwise")
@@ -142,68 +165,63 @@ def shot(c, kind, subject_word, brief):
         t = timing(rng, brief)
         if t: step["timing"] = t
         once = "" if "degrees" in step else " once"
-        return step, f"circle around {summ(subject_word)}{speed_words(t)}{once}{(' ' + ' '.join(extra)) if extra else ''}"
+        return step, f"circle around {you}{speed_words(t)}{once}{(' ' + ' '.join(extra)) if extra else ''}"
     if kind == "dronie":
-        step = {"action": "dronie", "distance": 15}
         brief.insert(0, rng.choice(["do a dronie", f"fly back and up away from {subject_word}"]))
-        if rng.random() < 0.3:
-            d = rng.choice([10, 20, 25, 30]); step["distance"] = d; brief.append(f"{d} metres away")
-        if rng.random() < 0.2:
+        dist, _ = amount(rng, brief, 15, [10, 20, 25, 30], "{n} metres away", big=(30, ["really far back", "go far"]))
+        step = {"action": "dronie", "distance": dist}
+        r = rng.random()
+        if r < P_NUM * 0.6:
             u = rng.choice([3, 8, 10]); step["rise"] = u; brief.append(f"up {u} metres")
+        elif r < 0.2:
+            step["rise"] = 10; brief.append(rng.choice(["and go up high", "high up"]))
         t = timing(rng, brief)
         if t: step["timing"] = t
-        dist = f" {step['distance']} metres back" if step["distance"] != 15 else " back"
+        back = f" {dist} metres back" if dist != 15 else " back"
         up = f" and {step['rise']} metres up" if "rise" in step else " and up"
-        return step, f"fly{dist}{up} away from {summ(subject_word)}{speed_words(t)}"
+        return step, f"fly{back}{up} away from {you}{speed_words(t)}"
     if kind == "spiral":
-        step = {"action": "spiral", "radius": 8, "rise": 4}
         brief.insert(0, rng.choice([f"spiral up around {subject_word}", f"do a helix around {subject_word}"]))
-        if rng.random() < 0.25:
-            u = rng.choice([6, 8, 10]); step["rise"] = u; brief.append(f"rising {u} metres")
+        rise, _ = amount(rng, brief, 4, [6, 8, 10], "rising {n} metres", big=(8, ["rising high", "going up high"]))
+        step = {"action": "spiral", "radius": 8, "rise": rise}
         t = timing(rng, brief)
         if t: step["timing"] = t
-        rise = f", rising {step['rise']} metres" if step["rise"] != 4 else ""
-        return step, f"spiral up around {summ(subject_word)}{speed_words(t)}{rise}"
+        return step, f"spiral up around {you}{speed_words(t)}" + (f", rising {rise} metres" if rise != 4 else "")
     if kind == "dolly_in":
-        step = {"action": "dolly", "distance": 5}
         brief.insert(0, rng.choice([f"get closer to {subject_word}", f"move in towards {subject_word}"]))
-        if rng.random() < 0.3:
-            d = rng.choice([2, 3, 4]); step["distance"] = d; brief.append(f"{d} metres")
+        dist, _ = amount(rng, brief, 5, [2, 3, 4], "{n} metres", bit=["a bit", "a little"])
+        step = {"action": "dolly", "distance": dist}
         t = timing(rng, brief)
         if t: step["timing"] = t
-        return step, f"move {step['distance']} metres closer to {summ(subject_word)}{speed_words(t)}"
+        return step, f"move {dist} metres closer to {you}{speed_words(t)}"
     if kind == "dolly_out":
-        step = {"action": "dolly", "distance": -5}
         brief.insert(0, rng.choice([f"pull back from {subject_word}", f"move away from {subject_word}"]))
-        if rng.random() < 0.3:
-            d = rng.choice([3, 8, 10]); step["distance"] = -d; brief.append(f"{d} metres")
+        dist, _ = amount(rng, brief, 5, [3, 8, 10], "{n} metres", big=(10, ["far", "a long way"]), bit=["a bit", "a little"])
+        step = {"action": "dolly", "distance": -dist}
         t = timing(rng, brief)
         if t: step["timing"] = t
-        return step, f"move {-step['distance']} metres back from {summ(subject_word)}{speed_words(t)}"
+        return step, f"move {dist} metres back from {you}{speed_words(t)}"
     if kind == "truck":
         left = rng.random() < 0.5
-        step = {"action": "truck", "distance": -6 if left else 6, "aim": "target"}
         brief.insert(0, f"slide to the {'left' if left else 'right'} while keeping {subject_word} in shot")
-        if rng.random() < 0.3:
-            d = rng.choice([4, 8, 10]); step["distance"] = -d if left else d; brief.append(f"{d} metres")
+        dist, _ = amount(rng, brief, 6, [4, 8, 10], "{n} metres", big=(12, ["a long way", "far"]), bit=["a bit"])
+        step = {"action": "truck", "distance": -dist if left else dist, "aim": "target"}
         t = timing(rng, brief)
         if t: step["timing"] = t
-        return step, f"slide {abs(step['distance'])} metres {'left' if left else 'right'}{speed_words(t)}, keeping {summ(subject_word)} in shot"
+        return step, f"slide {dist} metres {'left' if left else 'right'}{speed_words(t)}, keeping {you} in shot"
     if kind == "flyover":
-        step = {"action": "flyover", "distance": 20}
         brief.insert(0, f"fly over {subject_word}")
-        if rng.random() < 0.25:
-            d = rng.choice([15, 30, 40]); step["distance"] = d; brief.append(f"{d} metres in total")
+        dist, _ = amount(rng, brief, 20, [15, 30, 40], "{n} metres in total", big=(40, ["a long pass", "keep going well past"]))
+        step = {"action": "flyover", "distance": dist}
         t = timing(rng, brief)
         if t: step["timing"] = t
-        dist = f", {step['distance']} metres in total" if step["distance"] != 20 else ""
-        return step, f"fly over {summ(subject_word)}{speed_words(t)}{dist}"
+        return step, f"fly over {you}{speed_words(t)}" + (f", {dist} metres in total" if dist != 20 else "")
     if kind == "follow":
-        step = {"action": "follow", "duration_s": 30}
         brief.insert(0, f"follow {subject_word}")
-        if rng.random() < 0.6:
-            n = rng.choice([10, 20, 45, 60, 120]); step["duration_s"] = n; brief.append(f"for {n} seconds")
-        return step, f"follow {summ(subject_word)} for {step['duration_s']} seconds"
+        secs, _ = amount(rng, brief, 30, [10, 20, 45, 60, 120], "for {n} seconds",
+                         big=(60, ["for a while", "for a good while"]), small=(10, ["for a moment", "for a few seconds"]))
+        step = {"action": "follow", "duration_s": secs}
+        return step, f"follow {you} for {secs} seconds"
     raise ValueError(kind)
 
 
@@ -313,9 +331,11 @@ def basic(c):
     if kind == "takeoff":
         if d["in_air"]:
             return kind, "take off", reject("I'm already flying.")
-        if rng.random() < 0.4:
-            a = rng.choice([3, 8, 10, 15]); return kind, f"take off to {a} metres", finish(c, [{"action": "takeoff", "alt": a}], f"take off to {a} metres", add_takeoff=False)
-        return kind, "take off", finish(c, [{"action": "takeoff"}], "take off to 5 metres", add_takeoff=False)
+        b = ["take off"]
+        a, how = amount(rng, b, 5, [3, 8, 10, 15], "to {n} metres", big=(15, ["and go up high", "nice and high"]))
+        if how == "default":
+            return kind, ", ".join(b), finish(c, [{"action": "takeoff"}], "take off to 5 metres", add_takeoff=False)
+        return kind, ", ".join(b), finish(c, [{"action": "takeoff", "alt": a}], f"take off to {a} metres", add_takeoff=False)
     if kind in ("land", "return_home"):
         if not d["in_air"]:
             return kind, "land" if kind == "land" else "come back", reject("I'm already on the ground.")
@@ -323,29 +343,30 @@ def basic(c):
             return kind, "land here", finish(c, [{"action": "land"}], "land here")
         return kind, rng.choice(["come back", "come back home and land"]), finish(c, [{"action": "return_home"}], "return to the take-off point and land")
     if kind == "hold":
-        n = rng.choice([5, 10, 20]); return kind, f"hover for {n} seconds", finish(c, [{"action": "hold", "seconds": n}], f"hover for {n} seconds")
+        if rng.random() < P_NUM * 2:
+            n = rng.choice([5, 10, 20]); return kind, f"hover for {n} seconds", finish(c, [{"action": "hold", "seconds": n}], f"hover for {n} seconds")
+        return kind, rng.choice(["hover here for a moment", "wait there", "stay right there"]), finish(c, [{"action": "hold"}], "hover in place")
     if kind == "move":
         dirn = rng.choice(["forward", "back", "left", "right"])
-        stated = rng.random() < 0.6
-        n = rng.choice([3, 8, 10, 20]) if stated else 5
+        brief = [f"move {dirn}"]
+        n, _ = amount(rng, brief, 5, [3, 8, 10, 20], "{n} metres", big=(15, ["a lot", "quite far"]), bit=["a bit", "a little"])
         key, val = ("forward", n if dirn == "forward" else -n) if dirn in ("forward", "back") else ("right", n if dirn == "right" else -n)
         step = {"action": "move", key: val}
-        brief = [f"move {dirn}" + (f" {n} metres" if stated else "")]
         t = timing(rng, brief)
         if t: step["timing"] = t
         return kind, ", ".join(brief), finish(c, [step], f"move {n} metres {dirn}{speed_words(t)}")
     if kind in ("climb", "descend"):
-        stated = rng.random() < 0.6
-        n = rng.choice([2, 5, 8]) if stated else 3
         word = "go up" if kind == "climb" else "go down"
+        b = [word]
+        n, how = amount(rng, b, 3, [2, 5, 8], "{n} metres", big=(8, ["a lot", "way more"]), bit=["a bit", "a little"])
+        brief = ", ".join(b)
         if kind == "descend" and not d["in_air"]:
-            return kind, f"{word} {n} metres" if stated else "go a bit lower", reject("I'm on the ground, so I can't go any lower.")
+            return kind, brief, reject("I'm on the ground, so I can't go any lower.")
         if kind == "descend" and alt - n < 1:
-            return kind, f"{word} {n} metres" if stated else "go a bit lower", reject(f"I can't go {n} metres lower from {alt} metres. I can land instead.")
+            return kind, brief, reject(f"I can't go {n} metres lower from {alt} metres. I can land instead.")
         if kind == "climb" and alt + n > 30:
-            return kind, f"{word} {n} metres", reject(f"That would take me above 30 metres, the maximum height. I can climb to 30 metres instead.")
+            return kind, brief, reject("That would take me above 30 metres, the maximum height. I can climb to 30 metres instead.")
         step = {"action": kind, "metres": n}
-        brief = f"{word} {n} metres" if stated else ("go a bit higher" if kind == "climb" else "go a bit lower")
         return kind, brief, finish(c, [step], f"{'climb' if kind == 'climb' else 'descend'} {n} metres")
     if kind == "go_to_height":
         h = rng.choice([3, 5, 8, 10, 15, 20, 25])
@@ -363,8 +384,13 @@ def basic(c):
         if r < 0.3:
             return kind, "turn around", finish(c, [{"action": "turn", "degrees": 180}], "turn around")
         right = rng.random() < 0.5
-        n = rng.choice([45, 90]) if rng.random() < 0.5 else 90
-        brief = f"turn {'right' if right else 'left'}" + (f" {n} degrees" if n != 90 or rng.random() < 0.3 else "")
+        r = rng.random()
+        if r < P_NUM:
+            n = rng.choice([45, 90]); brief = f"turn {'right' if right else 'left'} {n} degrees"
+        elif r < 0.35:
+            n = 45; brief = f"turn a little to the {'right' if right else 'left'}"
+        else:
+            n = 90; brief = f"turn {'right' if right else 'left'}"
         return kind, brief, finish(c, [{"action": "turn", "degrees": n if right else -n}], f"turn {n} degrees {'right' if right else 'left'}")
     if kind == "photo":
         return kind, rng.choice(["take a photo", "take a picture of the view"]), finish(c, [{"action": "photo", "name": "photo_1"}], "take a photo")
@@ -397,15 +423,17 @@ def basic(c):
         return kind, ", ".join(brief), finish(c, steps, s)
     if kind == "pedestal":
         up = rng.random() < 0.7
-        n = rng.choice([3, 3, 5, 8])
+        nb = []
+        n, _ = amount(rng, nb, 3, [5, 8], "{n} metres", big=(8, ["a lot", "high"]), bit=["a bit"])
+        size = (" " + nb[0]) if nb else ""
         if up and alt + n > 30:
-            return kind, f"rise straight up {n} metres", reject("That would take me above 30 metres, the maximum height.")
+            return kind, f"rise straight up{size}", reject("That would take me above 30 metres, the maximum height.")
         if not up and not d["in_air"]:
-            return kind, f"sink straight down {n} metres", reject("I'm on the ground, so I can't go any lower.")
+            return kind, f"sink straight down{size}", reject("I'm on the ground, so I can't go any lower.")
         if not up and alt - n < 1:
-            return kind, f"sink straight down {n} metres", reject(f"I'm too low to drop {n} metres.")
+            return kind, f"sink straight down{size}", reject(f"I'm too low to drop {n} metres.")
         step = {"action": "pedestal", "rise": n if up else -n}
-        brief = [f"{'rise straight up' if up else 'sink straight down'} {n} metres, camera facing the same way"]
+        brief = [f"{'rise straight up' if up else 'sink straight down'}{size}, camera facing the same way"]
         steps, s = wrap_film(rng, [step], brief, f"{'rise' if up else 'sink'} straight {'up' if up else 'down'} {n} metres")
         return kind, ", ".join(brief), finish(c, steps, s)
     raise ValueError(kind)
@@ -428,14 +456,19 @@ def fly_path(c):
         s, target, problem = "zigzag forward", None, None
     elif kind == "half_circle":
         ccw = rng.random() < 0.5
-        r = rng.choice([6, 8, 10])
-        brief = f"fly a half circle around me to the {'left' if ccw else 'right'}, {r} metres out"
+        nb = []
+        r, _ = amount(rng, nb, 8, [6, 10], "{n} metres out", big=(12, ["nice and wide"]))
+        brief = f"fly a half circle around me to the {'left' if ccw else 'right'}" + (f", {nb[0]}" if nb else "")
         step = {"action": "fly_path", "path": {"type": "arc", "radius": r, "degrees": 180, "direction": "ccw" if ccw else "cw"},
                 "aim": {"mode": "target"}}
         s = f"fly a half circle {'left' if ccw else 'right'} around you at {r} metres"
     else:
-        f, u = rng.choice([(10, 5), (15, 5), (8, 4)])
-        brief = f"fly diagonally forward {f} metres and up {u} metres"
+        if rng.random() < P_NUM * 2:
+            f, u = rng.choice([(15, 5), (8, 4), (20, 8)])
+            brief = f"fly diagonally forward {f} metres and up {u} metres"
+        else:
+            f, u = 10, 5
+            brief = rng.choice(["fly diagonally up and forward", "fly forward and up at an angle"])
         step = {"action": "fly_path", "path": {"type": "line", "to": {"forward": f, "up": u}}, "aim": {"mode": "fixed"}}
         s, target, problem = f"fly diagonally {f} metres forward and {u} metres up", None, None
     if problem:
