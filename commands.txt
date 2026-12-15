@@ -10,3 +10,6 @@ sudo dmesg -T | grep -iE "killed process|out of memory|segfault" | tail -5\
 cp x500_mono_cam/model.sdf x500_mono_cam/model.sdf.bak
 sed -i 's|<pose>.12 .03 .242 0 0 0</pose>|<pose>.12 .03 .242 0 0.35 0</pose>|' x500_mono_cam/model.sdf
 grep -n "0.35" x500_mono_cam/model.sdf
+
+
+python tools/check_dataset.py dataset/pairs_generated.jsonl --fix

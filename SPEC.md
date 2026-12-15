@@ -54,6 +54,20 @@ All actions, their parameters and limits are in `schema/shot_schema.json`.
 **Values**
 8. Include only parameters the user stated or clearly implied. Leave out everything else (the executor has defaults).
 9. When a required value isn't given, use these: orbit radius 8 · dronie distance 15 · dolly distance 5 · truck distance 6 · move forward 5 · climb/descend 3 · turn 90 · pedestal rise 3 · spiral radius 8, rise 4 · flyover distance 20 · takeoff alt 5.
+9b. Size words map to fixed values (the user rarely says exact numbers):
+
+    | Said | Value |
+    |---|---|
+    | nothing, "a bit", "a little" | the default from rule 9 |
+    | "a lot", "way more", "far", "quite far" | climb/descend 8 · move 15 · dolly back 10 · truck 12 · dronie 30 |
+    | "wide", "a big circle" / "close", "tight" | orbit radius 15 / 5 |
+    | "high", "go up high" | takeoff alt 15 · dronie rise 10 · spiral rise 8 · pedestal 8 |
+    | "a long pass" | flyover distance 40 |
+    | "for a while" / "for a moment" | follow 60 s / 10 s (default 30 s) |
+    | "turn a little" | 45 degrees |
+    | "hover / wait" with no time | `hold` without `seconds` |
+    | "diagonally up and forward" (no numbers) | fly_path line to forward 10, up 5 |
+    | "half circle around me" (no radius) | fly_path arc radius 8 |
 10. "slowly / gently" → `"timing": {"speed": "slow"}`; "quickly" → `"fast"`; "in 10 seconds" → `{"duration_s": 10}`. Nothing said → no `timing`.
 11. Directions: "clockwise" → `cw`; "anticlockwise / counter-clockwise" → `ccw`; not said → leave out (default `cw`). "left" = negative `right`, "back" = negative `forward`, "down" = `descend`.
 
