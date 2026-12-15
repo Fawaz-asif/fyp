@@ -1,0 +1,4 @@
+gz fuel download -v 4 -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Standing person"
+gz fuel download -v 4 -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Walking person"
+gz fuel download -v 4 -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree"
+gz fuel download -v 4 -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Hatchback blue"
