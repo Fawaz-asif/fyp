@@ -166,9 +166,30 @@ class Drone:
         return P.offset_to_ned(self.pose, self.heading, offset)
 
     # ------------------------------------------------------------ basic flight
+    async def _ready_to_arm(self):
+        """Make a second run work without restarting the simulator: wait until a previous landing has
+        finished, then leave Land mode (PX4 refuses to arm in Land mode)."""
+        for _ in range(60):                       # up to 30 s for the last landing to finish
+            if not self.in_air: break
+            await asyncio.sleep(0.5)
+        try:
+            await self.d.action.hold()            # switch to Hold, a mode that allows arming
+        except Exception:
+            pass                                  # already in a good mode: nothing to do
+
     async def takeoff(self, alt=5.0):
+        await self._ready_to_arm()
         await self.d.action.set_takeoff_altitude(alt)
-        await self.d.action.arm()
+        for attempt in range(1, 4):               # PX4 sometimes needs a moment after a mode change
+            try:
+                await self.d.action.arm()
+                break
+            except Exception as e:
+                if attempt == 3:
+                    raise RuntimeError(f"arming refused 3 times ({e}). In the PX4 terminal run "
+                                       f"'commander check' to see why, or restart the simulator.") from None
+                print(f"arming refused ({e}), retrying...")
+                await asyncio.sleep(2)
         await self.d.action.takeoff()
         async for p in self.d.telemetry.position():
             if p.relative_altitude_m > alt - 0.3: break
@@ -209,7 +230,11 @@ class Drone:
             return
         await self.d.action.land()
         self.landed = True
-        print("landing")
+        print("landing...")
+        for _ in range(120):                      # wait up to 60 s until PX4 reports it is on the ground
+            if not self.in_air: break
+            await asyncio.sleep(0.5)
+        print("landed" if not self.in_air else "still landing (timed out waiting)")
 
     # ------------------------------------------------------------ camera
     async def _frame(self):
