@@ -13,3 +13,6 @@ grep -n "0.35" x500_mono_cam/model.sdf
 
 
 python tools/check_dataset.py dataset/pairs_generated.jsonl --fix
+
+
+python3 -c "import json; idx=json.load(open('dataset/briefs/index.json')); L=[json.loads(l) for l in open('dataset/drafts.jsonl')]; print(sum(r['brief'] in idx for r in L), 'of', len(L), 'drafts match the exported briefs')"
