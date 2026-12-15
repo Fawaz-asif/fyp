@@ -67,7 +67,7 @@ class Drone:
     def state(self):
         """Drone state in the input-schema format (plus heading/pose, which the scene JSON doesn't use)."""
         n, e, d = self.pose
-        return {"in_air": self.in_air, "altitude_m": round(-d, 1),
+        return {"in_air": self.in_air, "altitude_m": max(0.0, round(-d, 1)),
                 "battery_pct": self.battery if self.battery is not None else 100.0,
                 "heading_deg": round(self.heading, 1), "ned": [round(n, 2), round(e, 2), round(d, 2)]}
 

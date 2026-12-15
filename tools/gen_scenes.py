@@ -300,6 +300,7 @@ def load_real(paths, every=5):
             r = json.loads(line)
             scene, drone = r["scene"], dict(r["drone"])
             drone.setdefault("recording", False)
+            drone["altitude_m"] = max(0.0, drone["altitude_m"])   # PX4 reads slightly below 0 on the ground
             vis = any(o["id"] == scene["user_id"] for o in scene["objects"])
             kind = ("empty" if not scene["objects"] else
                     "user_out_of_view" if scene["user_id"] and not vis else
