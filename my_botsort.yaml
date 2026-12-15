@@ -1,0 +1,12 @@
+tracker_type: botsort
+track_high_thresh: 0.25  # first primary matching pass .. greater than this threshold
+track_low_thresh: 0.1    # above this and below high threshold are saved for the second pass
+new_track_thresh: 0.5    # threshold for a brand new detection
+track_buffer: 60         # no of frames object is remembered
+match_thresh: 0.8        # how much overlap is required - > 1-IOU
+fuse_score: True         # If two boxes overlap near the same ghost box, the higher-confidence box wins the ID.
+gmc_method: sparseOptFlow # the ghost boxes dont move if the camera moves .. they stay at their old position wrt the background
+proximity_thresh: 0.5     # Minimum spatial overlap required before visual appearance is checked
+appearance_thresh: 0.8    # Minimum visual similarity needed to match an object by appearance
+with_reid: False         # visual appearance matching
+model: auto

@@ -1,4 +1,7 @@
-"""Run a mission file: python3 run_missions.py <mission.json>
+"""Run a mission file: python3 run_missions.py <mission.json> [--live NAME]
+
+--live NAME  also runs live perception during the flight and saves NAME_scenes.jsonl
+             (scene JSON + drone state per frame) and NAME_live.mp4 (boxes drawn).
 
 1. Check the file against schema/shot_schema.json (structure, names, limits).
 2. If the response is "clarify" or "reject", print it and stop (nothing flies).
@@ -45,11 +48,16 @@ def not_built_yet(mission):
     return problems
 
 
-async def fly(mission):
+async def fly(mission, live=None):
     from drone_actions import Drone                    # imported here so checking works without a simulator
     drone = Drone()
     drone.default_target = mission.get("target")
     await drone.connect()
+    perception = None
+    if live:
+        from live_perception import LivePerception
+        perception = LivePerception(drone, live)
+        await perception.start()
     try:
         for i, s in enumerate(mission["steps"], 1):
             args = {k: v for k, v in s.items() if k not in ("action", "framing")}   # framing: for the servo, later
@@ -60,9 +68,11 @@ async def fly(mission):
         traceback.print_exc()
     finally:
         await drone.land()                             # always land (skipped if already landed)
+        if perception:
+            await perception.stop()
 
 
-def main(path):
+def main(path, live=None):
     mission = json.load(open(path))
     problems = validation_errors(mission)
     if problems:
@@ -82,12 +92,18 @@ def main(path):
         print("Note: 'framing' is accepted but ignored until the visual servo is built.")
     if mission.get("summary"):
         print("Mission:", mission["summary"])
-    asyncio.run(fly(mission))
+    asyncio.run(fly(mission, live))
 
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1])
+        args = sys.argv[1:]
+        live = None
+        if "--live" in args:
+            i = args.index("--live")
+            live = args[i + 1] if i + 1 < len(args) else "capture"
+            del args[i:i + 2]
+        main(args[0], live)
     except BaseException:
         traceback.print_exc()
     finally:

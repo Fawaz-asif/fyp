@@ -4,7 +4,7 @@ How it flies: every movement is turned into a path (paths.py) and flown with PX4
 A "carrot" point moves along the path; it only moves on while the drone is close to it, so paths stay
 accurate even when the simulator runs slower than real time.
 """
-import asyncio, math, os
+import asyncio, json, math, os, time
 import numpy as np
 import cv2
 from gz.transport13 import Node
@@ -40,6 +40,8 @@ class Drone:
         self._points = {}                # resolved point targets, so they stay fixed for the whole mission
         self._rec = None                 # recording task
         self.landed = False
+        self.battery = None              # percent 0-100
+        self.in_air = False
 
     # ------------------------------------------------------------ setup
     def _on_image(self, msg):
@@ -52,6 +54,22 @@ class Drone:
     async def _track_heading(self):
         async for h in self.d.telemetry.heading():
             self.heading = h.heading_deg
+
+    async def _track_battery(self):
+        async for b in self.d.telemetry.battery():
+            pct = b.remaining_percent
+            self.battery = round(pct * 100 if pct <= 1.0 else pct, 1)   # some MAVSDK versions give 0-1, others 0-100
+
+    async def _track_in_air(self):
+        async for a in self.d.telemetry.in_air():
+            self.in_air = a
+
+    def state(self):
+        """Drone state in the input-schema format (plus heading/pose, which the scene JSON doesn't use)."""
+        n, e, d = self.pose
+        return {"in_air": self.in_air, "altitude_m": round(-d, 1),
+                "battery_pct": self.battery if self.battery is not None else 100.0,
+                "heading_deg": round(self.heading, 1), "ned": [round(n, 2), round(e, 2), round(d, 2)]}
 
     async def connect(self):
         if not self.node.subscribe(Image, TOPIC, self._on_image):
@@ -66,6 +84,8 @@ class Drone:
             if h.is_global_position_ok and h.is_local_position_ok: break
         asyncio.create_task(self._track_pose())          # keep pose and heading updated in the background
         asyncio.create_task(self._track_heading())
+        asyncio.create_task(self._track_battery())
+        asyncio.create_task(self._track_in_air())
         while self.pose is None or self.heading is None:
             await asyncio.sleep(0.1)
         print("connected")
@@ -207,23 +227,30 @@ class Drone:
         print(f"saved {name}.jpg")
 
     async def record_start(self, name="clip", fps=15):
+        """Record video to <name>.mp4 and, next to it, <name>_state.jsonl:
+        one line per video frame with the drone state at that moment (frame number = line number)."""
         await self.stop_recording()
         first = await self._frame()
         h, w = first.shape[:2]
         writer = cv2.VideoWriter(f"{name}.mp4", cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+        log = open(f"{name}_state.jsonl", "w")
 
         async def loop():
+            frame_no, t0 = 0, time.time()
             try:
                 while True:
                     if "img" in self.latest:
                         fw, fh, data = self.latest["img"]
                         writer.write(cv2.cvtColor(np.frombuffer(data, dtype=np.uint8).reshape(fh, fw, 3), cv2.COLOR_RGB2BGR))
+                        log.write(json.dumps({"frame": frame_no, "t": round(time.time() - t0, 2), **self.state()}) + "\n")
+                        frame_no += 1
                     await asyncio.sleep(1 / fps)
             finally:
                 writer.release()
+                log.close()
 
         self._rec = (asyncio.create_task(loop()), name)
-        print(f"recording {name}.mp4")
+        print(f"recording {name}.mp4 (+ {name}_state.jsonl)")
 
     async def stop_recording(self):
         if self._rec:
