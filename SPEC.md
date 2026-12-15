@@ -90,3 +90,13 @@ Every output in the dataset is stored in **canonical form**: compact JSON, keys 
 
     python3 tools/check_dataset.py dataset/pairs.jsonl        # check
     python3 tools/check_dataset.py dataset/pairs.jsonl --fix  # check and rewrite in canonical form
+
+17. Directions and heights.
+    - "left / right" always mean the drone's (camera's) left / right. Facing the user, moving to the drone's
+      left around them is clockwise seen from above: "half circle to the left" = arc direction cw.
+    - The lowest flying height is 2 m. A descend or pedestal that would go below 2 m is rejected
+      ("I can land instead").
+    - "come back / come home" = return_home (the take-off point). It never means "come to me".
+18. Hazards in the scene (power line, pole, fire, bird) are reported but have no distance, so the language
+    model only refuses moves that target them ("fly over the fire"). Keeping clear of them while flying is the
+    job of the onboard obstacle reflex and geofence, not of the language model.

@@ -100,6 +100,7 @@ def reject(reason):
     return {"response": "reject", "reason": reason}
 
 
+MIN_ALT = 2.0                      # lowest flying height (m), SPEC rule 17
 P_NUM = 0.12                       # chance the user states an exact number for a value (tuned: ~20% of briefs have a number)
 
 
@@ -362,8 +363,8 @@ def basic(c):
         brief = ", ".join(b)
         if kind == "descend" and not d["in_air"]:
             return kind, brief, reject("I'm on the ground, so I can't go any lower.")
-        if kind == "descend" and alt - n < 1:
-            return kind, brief, reject(f"I can't go {n} metres lower from {alt} metres. I can land instead.")
+        if kind == "descend" and alt - n < MIN_ALT:
+            return kind, brief, reject(f"That would leave me only {round(alt - n, 1)} metres up; the lowest I fly is 2 metres. I can land instead.")
         if kind == "climb" and alt + n > 30:
             return kind, brief, reject("That would take me above 30 metres, the maximum height. I can climb to 30 metres instead.")
         step = {"action": kind, "metres": n}
@@ -430,8 +431,8 @@ def basic(c):
             return kind, f"rise straight up{size}", reject("That would take me above 30 metres, the maximum height.")
         if not up and not d["in_air"]:
             return kind, f"sink straight down{size}", reject("I'm on the ground, so I can't go any lower.")
-        if not up and alt - n < 1:
-            return kind, f"sink straight down{size}", reject(f"I'm too low to drop {n} metres.")
+        if not up and alt - n < MIN_ALT:
+            return kind, f"sink straight down{size}", reject(f"That would leave me only {round(alt - n, 1)} metres up; the lowest I fly is 2 metres.")
         step = {"action": "pedestal", "rise": n if up else -n}
         brief = [f"{'rise straight up' if up else 'sink straight down'}{size}, camera facing the same way"]
         steps, s = wrap_film(rng, [step], brief, f"{'rise' if up else 'sink'} straight {'up' if up else 'down'} {n} metres")
@@ -455,13 +456,14 @@ def fly_path(c):
                 "aim": {"mode": "path"}}
         s, target, problem = "zigzag forward", None, None
     elif kind == "half_circle":
-        ccw = rng.random() < 0.5
+        left = rng.random() < 0.5             # drone's left, facing the user = clockwise seen from above
+        ccw = not left
         nb = []
         r, _ = amount(rng, nb, 8, [6, 10], "{n} metres out", big=(12, ["nice and wide"]))
-        brief = f"fly a half circle around me to the {'left' if ccw else 'right'}" + (f", {nb[0]}" if nb else "")
+        brief = f"fly a half circle around me to the {'left' if left else 'right'}" + (f", {nb[0]}" if nb else "")
         step = {"action": "fly_path", "path": {"type": "arc", "radius": r, "degrees": 180, "direction": "ccw" if ccw else "cw"},
                 "aim": {"mode": "target"}}
-        s = f"fly a half circle {'left' if ccw else 'right'} around you at {r} metres"
+        s = f"fly a half circle {'left' if left else 'right'} around you at {r} metres"
     else:
         if rng.random() < P_NUM * 2:
             f, u = rng.choice([(15, 5), (8, 4), (20, 8)])

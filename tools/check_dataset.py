@@ -80,6 +80,17 @@ def rule_problems(inp, out):
         p.append("rule 6: record_start and record_stop don't pair up")
     if drone.get("recording") and rec[:1] == ["record_start"]:
         p.append("rule 6: already recording, record_start not allowed")
+    alt, in_air = drone["altitude_m"], drone["in_air"]          # rule 17: never below 2 m while flying
+    for s in steps:
+        a = s["action"]
+        if a == "takeoff": alt, in_air = s.get("alt", 5.0), True
+        elif a == "climb": alt += s["metres"]
+        elif a == "descend": alt -= s["metres"]
+        elif a == "pedestal": alt += s.get("rise", 3.0)
+        elif a in ("land", "return_home"): in_air = False
+        if in_air and a in ("descend", "pedestal") and alt < 2.0:
+            p.append(f"rule 17: {a} would leave the drone at {alt:.1f} m (minimum 2 m)")
+            break
     safe = {"return_home", "land", "hold", "record_stop"}   # going home / landing is always allowed
     if inp["drone"]["battery_pct"] < 25 and not all(s["action"] in safe for s in steps):
         p.append("rule 3: battery below 25% should be a reject (only return_home / land allowed)")

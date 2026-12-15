@@ -15,7 +15,8 @@ NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "se
              "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20, "twenty five": 25, "twenty-five": 25, "thirty": 30,
              "thirty five": 35, "thirty-five": 35, "forty": 40, "forty five": 45, "forty-five": 45, "fifty": 50,
              "sixty": 60, "hundred": 100, "a hundred": 100, "one hundred": 100, "two hundred": 200,
-             "five hundred": 500, "ninety": 90, "one eighty": 180, "a hundred and eighty": 180}
+             "five hundred": 500, "ninety": 90, "a hundred and twenty": 120, "hundred and twenty": 120,
+             "one hundred and twenty": 120, "one twenty": 120, "eighty": 80, "seventy": 70, "forty-five": 45, "one eighty": 180, "a hundred and eighty": 180}
 FILM = ("film", "record", "video", "shoot", "clip", "footage", "vid")
 PHOTO = ("photo", "picture", "pic", "snap", "shot", "selfie")
 
@@ -44,6 +45,10 @@ def problems(brief, cmd):
         p.append("anticlockwise missing")
     if re.search(r"\bclockwise\b", b) and "anti" not in b and not re.search(r"(?<!anti)(?<!anti-)(?<!counter)(?<!counter-)(?<!counter )clockwise", c):
         p.append("clockwise missing")
+    # don't add a destination the brief didn't have: "come back" must not become "come back to me / here"
+    # ("for me" / "film it for me" is only filler and is fine)
+    if not re.search(r"\b(me|my|here)\b", b) and re.search(r"\b(to me|towards me|back to me|here)\b", c):
+        p.append("added 'me/here'")
     for d in ("left", "right"):
         if re.search(rf"\b{d}\b", b) and not re.search(rf"\b{d}\b", c):
             p.append(f"'{d}' missing")
