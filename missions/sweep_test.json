@@ -1,0 +1,12 @@
+{
+  "response": "execute",
+  "summary": "Spin 360 at 5 m and at 10 m while recording, to test detection",
+  "steps": [
+    { "action": "takeoff", "alt": 5 },
+    { "action": "record_start", "name": "sweep_test" },
+    { "action": "pan", "degrees": 360, "timing": { "speed": "slow" } },
+    { "action": "climb", "metres": 5 },
+    { "action": "pan", "degrees": 360, "timing": { "speed": "slow" } },
+    { "action": "record_stop" }
+  ]
+}
