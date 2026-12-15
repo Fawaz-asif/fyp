@@ -25,7 +25,8 @@ from perception import color_fp, UserReID, SceneBuilder      # your file from th
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.environ.get("YOLO_MODEL", "yolo26n.pt")            # downloaded automatically the first time
 TRACKER = os.path.join(HERE, "my_botsort.yaml")
-RATE_HZ = 5             # frames processed per second (notebook: every 5th frame of a 30 fps video, about 6/s)
+RATE_HZ = float(os.environ.get("RATE_HZ", "3"))   # frames processed per second (lower = lighter on the CPU)
+THREADS = int(os.environ.get("YOLO_THREADS", "2"))  # CPU cores YOLO may use; the rest stay free for PX4 and Gazebo
 USER_PICK = "largest"   # who becomes the user in the first frame with people: "largest" or a number (left to right)
 USE_REID = os.environ.get("REID", "0") == "1"   # off by default in the simulator; REID=1 turns it on
 
@@ -40,16 +41,20 @@ class LivePerception:
         self.builder = SceneBuilder(max_objects=30, min_conf=0.35)
         self.task = self.out = self.video = None
         self.count = 0
+        self.last_ms = 0.0
 
     # ------------------------------------------------------------ start / stop
     async def start(self):
+        import torch
+        torch.set_num_threads(THREADS)          # by default PyTorch takes every core and starves the simulator
         if self.model is None:
             from ultralytics import YOLO
             print(f"perception: loading {MODEL} ...")
             self.model = YOLO(MODEL)
         self.out = open(f"{self.name}_scenes.jsonl", "w")
         self.task = asyncio.create_task(self._loop())
-        print(f"perception: live, writing {self.name}_scenes.jsonl (re-ID {'on' if USE_REID else 'off'})")
+        print(f"perception: live, writing {self.name}_scenes.jsonl (re-ID {'on' if USE_REID else 'off'}, "
+              f"{RATE_HZ} frames/s, {THREADS} CPU threads)")
 
     async def stop(self):
         if self.task:
@@ -78,7 +83,9 @@ class LivePerception:
                 w, h, data = img
                 frame = cv2.cvtColor(np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3), cv2.COLOR_RGB2BGR)
                 state = self.drone.state()                            # drone state at the moment of this frame
+                t1 = time.time()
                 scene, drawn = await asyncio.to_thread(self._process, frame)
+                self.last_ms = (time.time() - t1) * 1000
                 self._write(frame, scene, drawn, state, round(time.time() - t0, 2))
             await asyncio.sleep(max(0.0, 1 / RATE_HZ - (time.time() - started)))
 
@@ -134,10 +141,10 @@ class LivePerception:
                         (15, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2, cv2.LINE_AA)
             if self.video is None:
                 fh, fw = frame.shape[:2]
-                self.video = cv2.VideoWriter(f"{self.name}_live.mp4", cv2.VideoWriter_fourcc(*"mp4v"), RATE_HZ, (fw, fh))
+                self.video = cv2.VideoWriter(f"{self.name}_live.mp4", cv2.VideoWriter_fourcc(*"mp4v"), max(1, round(RATE_HZ)), (fw, fh))
             self.video.write(frame)
 
-        if self.count % RATE_HZ == 0:                                 # print about once a second
-            print(f"  scene {self.count}: alt {drone['altitude_m']} m, {len(scene['objects'])} people, "
+        if self.count % max(1, int(RATE_HZ)) == 0:                    # print about once a second
+            print(f"  scene {self.count}: {self.last_ms:.0f} ms, alt {drone['altitude_m']} m, {len(scene['objects'])} people, "
                   f"user {scene['user_id']} ({'in view' if seen else 'out of view'})")
         self.count += 1
