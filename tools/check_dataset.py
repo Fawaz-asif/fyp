@@ -74,10 +74,15 @@ def rule_problems(inp, out):
             else:
                 p.append(f"rule 13/14: target id {t['id']} is not in the scene")
     rec = [s["action"] for s in steps if s["action"] in ("record_start", "record_stop")]
-    if rec.count("record_start") != rec.count("record_stop"):
+    already = 1 if drone.get("recording") else 0          # "stop recording" may stop a recording started earlier
+    if rec and not (rec.count("record_start") + already == rec.count("record_stop")
+                    or rec == ["record_start"] and not already):
         p.append("rule 6: record_start and record_stop don't pair up")
-    if inp["drone"]["battery_pct"] < 25:
-        p.append("rule 3: battery below 25% should be a reject")
+    if drone.get("recording") and rec[:1] == ["record_start"]:
+        p.append("rule 6: already recording, record_start not allowed")
+    safe = {"return_home", "land", "hold", "record_stop"}   # going home / landing is always allowed
+    if inp["drone"]["battery_pct"] < 25 and not all(s["action"] in safe for s in steps):
+        p.append("rule 3: battery below 25% should be a reject (only return_home / land allowed)")
     return p
 
 
