@@ -1,0 +1,12 @@
+{
+  "response": "execute",
+  "summary": "Circle once around the person standing 8 m ahead while filming, then take a photo.",
+  "target": {"type": "point", "point": {"forward": 8}},
+  "steps": [
+    {"action": "takeoff", "alt": 5},
+    {"action": "record_start", "name": "demo_orbit"},
+    {"action": "orbit", "radius": 8, "degrees": 360, "direction": "cw", "timing": {"speed": "medium"}},
+    {"action": "record_stop"},
+    {"action": "photo", "name": "demo_end"}
+  ]
+}
